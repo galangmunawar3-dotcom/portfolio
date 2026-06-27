@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Galang's Desktop</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, 'Helvetica Neue', 'SF Pro Display', sans-serif;
+            height: 100vh; overflow: hidden;
+            background: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1920') no-repeat center center/cover;
+            color: white; user-select: none; -webkit-user-select: none;
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+
+        /* macOS Menu Bar */
+        .menubar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            height: 28px; padding: 0 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(0,0,0,0.35); backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            font-size: 13px; font-weight: 500;
+        }
+        .menubar-left { display: flex; align-items: center; gap: 20px; }
+        .menubar-left .apple-logo { font-size: 16px; }
+        .menubar-left span { opacity: 0.9; cursor: default; }
+        .menubar-center { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 500; letter-spacing: 0.5px; opacity: 0.6; cursor: default; display: flex; align-items: center; gap: 6px; }
+        .menubar-center i { font-size: 10px; opacity: 0.4; }
+        .menubar-right { display: flex; align-items: center; gap: 14px; }
+        .menubar-right i { font-size: 13px; opacity: 0.8; }
+
+        /* Desktop Grid */
+        .desktop {
+            height: 100vh; padding: 36px 24px 90px;
+            display: flex; align-items: center; justify-content: center;
+            gap: 20px;
+        }
+
+        /* iOS-style Widget Panel */
+        .widgets-grid {
+            display: flex; gap: 20px; width: 100%; max-width: 900px;
+            justify-content: center;
+        }
+        .widget-col { display: flex; flex-direction: column; gap: 16px; width: 260px; }
+        .widget-col-wide { width: 340px; }
+
+        /* iOS Widget Card */
+        .widget {
+            background: rgba(255,255,255,0.12); backdrop-filter: blur(40px) saturate(150%);
+            -webkit-backdrop-filter: blur(40px) saturate(150%);
+            border: 0.5px solid rgba(255,255,255,0.2);
+            border-radius: 20px; padding: 18px; text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .widget:hover { transform: scale(1.02); box-shadow: 0 12px 40px rgba(0,0,0,0.35); }
+
+        .widget-label {
+            font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+            text-transform: uppercase; opacity: 0.5; margin-bottom: 6px;
+        }
+
+        /* Clock Widget - iOS Style */
+        .clock-widget { background: rgba(255,255,255,0.08); backdrop-filter: blur(40px) saturate(150%); }
+        .clock-widget .time-display { font-size: 3.2rem; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+        .clock-widget .date-display { font-size: 0.85rem; opacity: 0.6; margin-top: 4px; letter-spacing: 0.3px; }
+        .clock-widget .timezone { font-size: 0.7rem; opacity: 0.4; margin-top: 2px; }
+
+        /* Weather Widget - iOS Style */
+        .weather-widget { position: relative; }
+        .weather-icon { font-size: 2.4rem; margin-bottom: 4px; }
+        .weather-temp { font-size: 2.2rem; font-weight: 600; letter-spacing: -0.5px; line-height: 1; }
+        .weather-loc { font-size: 0.75rem; opacity: 0.5; margin-top: 2px; }
+        .weather-desc { font-size: 0.7rem; opacity: 0.4; }
+
+        /* Notes Widget */
+        .notes-widget textarea {
+            width: 100%; background: rgba(255,255,255,0.06);
+            border: 0.5px solid rgba(255,255,255,0.12);
+            border-radius: 12px; padding: 10px; color: white; font-size: 0.8rem;
+            outline: none; resize: vertical; min-height: 90px;
+            font-family: -apple-system, 'Helvetica Neue', sans-serif;
+            transition: border-color 0.2s;
+        }
+        .notes-widget textarea:focus { border-color: rgba(255,255,255,0.3); }
+        .notes-widget textarea::placeholder { color: rgba(255,255,255,0.3); }
+
+        /* Date Widget */
+        .date-widget .day-name { font-size: 1.6rem; font-weight: 600; }
+        .date-widget .full-date { font-size: 0.85rem; opacity: 0.6; margin-top: 2px; }
+
+        /* Google Search Widget */
+        .search-widget .search-bar {
+            display: flex; align-items: center; width: 100%;
+            background: rgba(255,255,255,0.1);
+            border: 0.5px solid rgba(255,255,255,0.15);
+            border-radius: 14px; padding: 9px 14px; gap: 8px;
+            transition: all 0.2s;
+        }
+        .search-widget .search-bar:focus-within {
+            border-color: rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.15);
+        }
+        .search-widget .search-bar input {
+            flex: 1; background: none; border: none; outline: none; color: white;
+            font-size: 0.85rem; font-family: inherit;
+        }
+        .search-widget .search-bar input::placeholder { color: rgba(255,255,255,0.35); }
+        .search-widget .search-bar i { opacity: 0.4; font-size: 0.85rem; cursor: pointer; transition: opacity 0.2s; }
+        .search-widget .search-bar i:hover { opacity: 0.8; }
+
+        /* Music Widget - iOS Now Playing Style */
+        .music-widget { position: relative; }
+        .music-artwork {
+            width: 56px; height: 56px; border-radius: 14px;
+            background: rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 8px; font-size: 1.6rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .music-widget .song-title { font-size: 0.95rem; font-weight: 600; }
+        .music-widget .song-artist { font-size: 0.75rem; opacity: 0.5; margin-top: 1px; }
+        .music-progress { width: 100%; height: 3px; background: rgba(255,255,255,0.15); border-radius: 2px; cursor: pointer; margin: 10px 0 4px; }
+        .music-progress-bar { height: 100%; background: #ffffff; border-radius: 2px; width: 0%; transition: width 0.1s; }
+        .music-times { display: flex; justify-content: space-between; width: 100%; font-size: 0.6rem; opacity: 0.35; }
+        .music-controls { display: flex; gap: 22px; font-size: 1.1rem; cursor: pointer; align-items: center; justify-content: center; margin: 8px 0; }
+        .music-controls i { opacity: 0.8; transition: opacity 0.15s; }
+        .music-controls i:hover { opacity: 1; }
+        .music-controls .play-btn { font-size: 1.6rem; }
+        .volume-row { display: flex; align-items: center; gap: 6px; }
+        .volume-row i { font-size: 0.7rem; opacity: 0.4; cursor: pointer; }
+        .volume-slider { flex: 1; -webkit-appearance: none; height: 2px; background: rgba(255,255,255,0.2); border-radius: 2px; outline: none; }
+        .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 8px; background: white; border-radius: 50%; cursor: pointer; }
+
+        /* Playlist */
+        .playlist-toggle { font-size: 0.65rem; opacity: 0.5; cursor: pointer; margin-top: 6px; display: block; transition: opacity 0.2s; }
+        .playlist-toggle:hover { opacity: 0.9; }
+        .playlist { width: 100%; max-height: 110px; overflow-y: auto; margin-top: 6px; }
+        .playlist-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: 0.7rem;
+            transition: background 0.15s;
+        }
+        .playlist-item:hover { background: rgba(255,255,255,0.06); }
+        .playlist-item.active { background: rgba(255,255,255,0.1); }
+        .playlist-item .p-info { flex: 1; text-align: left; min-width: 0; }
+        .playlist-item .p-info p:first-child { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .playlist-item .p-info p:last-child { opacity: 0.4; font-size: 0.6rem; }
+        .playlist-item .p-remove { cursor: pointer; opacity: 0.3; font-size: 0.65rem; flex-shrink: 0; }
+        .playlist-item .p-remove:hover { opacity: 1; color: #ff453a; }
+        .empty-state { font-size: 0.65rem; opacity: 0.3; padding: 8px; }
+        .add-song-area { margin-top: 6px; }
+        .add-song-area input, .add-song-area select {
+            background: rgba(255,255,255,0.06); border: 0.5px solid rgba(255,255,255,0.1);
+            border-radius: 8px; padding: 5px 8px; color: white; font-size: 0.65rem; outline: none; width: 100%; margin-bottom: 4px;
+        }
+        .add-song-area input::placeholder { color: rgba(255,255,255,0.25); }
+        .add-song-area input:focus { border-color: rgba(255,255,255,0.3); }
+        .add-song-area select option { background: #1c1c1e; color: white; }
+        .add-song-area .btn-row { display: flex; gap: 4px; }
+        .add-song-area .btn-row button { flex: 1; }
+        .add-song-area button {
+            background: rgba(255,255,255,0.12); color: white; border: 0.5px solid rgba(255,255,255,0.1);
+            border-radius: 8px; padding: 4px; font-size: 0.6rem; cursor: pointer; font-weight: 500; transition: background 0.15s;
+        }
+        .add-song-area button:hover { background: rgba(255,255,255,0.2); }
+        .add-song-area button.primary { background: #007aff; border-color: #007aff; }
+        .add-song-area button.primary:hover { background: #0060d0; }
+        .upload-area {
+            border: 0.5px dashed rgba(255,255,255,0.2); border-radius: 8px; padding: 6px;
+            font-size: 0.6rem; cursor: pointer; text-align: center; margin-bottom: 4px;
+            transition: border-color 0.2s;
+        }
+        .upload-area:hover { border-color: rgba(255,255,255,0.4); }
+        .upload-area input { display: none; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 40px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            color: white; padding: 10px 20px; border-radius: 12px; font-size: 0.8rem;
+            z-index: 9999; opacity: 0; transition: opacity 0.25s; pointer-events: none;
+            max-width: 90vw; text-align: center; border: 0.5px solid rgba(255,255,255,0.1);
+        }
+        .toast.show { opacity: 1; }
+        .toast.success { color: #30d158; }
+
+        /* macOS Dock */
+        .dock-wrap {
+            position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+            z-index: 50;
+        }
+        .dock {
+            background: rgba(0,0,0,0.35); backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border: 0.5px solid rgba(255,255,255,0.15);
+            border-radius: 20px; padding: 8px 18px;
+            display: flex; gap: 12px; align-items: flex-end;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.3);
+        }
+        .dock-item {
+            display: flex; flex-direction: column; align-items: center; gap: 2px;
+            cursor: pointer; transition: all 0.15s ease; text-decoration: none;
+            width: 50px;
+        }
+        .dock-item:hover { transform: scale(1.15) translateY(-6px); }
+        .dock-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; color: white;
+            transition: transform 0.15s;
+            text-decoration: none;
+        }
+        .dock-icon i { font-size: 1.4rem; }
+        .dock-label { font-size: 10px; opacity: 0; transition: opacity 0.15s; color: white; white-space: nowrap; }
+        .dock-item:hover .dock-label { opacity: 0.8; }
+        .dock-separator { width: 1px; height: 30px; background: rgba(255,255,255,0.15); align-self: center; }
+
+        /* Loading */
+        .loading-spinner {
+            width: 12px; height: 12px; border: 1.5px solid rgba(255,255,255,0.2);
+            border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite;
+            display: none;
+        }
+        .loading-spinner.show { display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #song-status { display: flex; align-items: center; gap: 6px; height: 16px; font-size: 0.65rem; opacity: 0.4; }
+
+        /* responsive */
+        @media (max-width: 820px) {
+            .widgets-grid { flex-direction: column; align-items: center; }
+            .widget-col, .widget-col-wide { width: 100%; max-width: 360px; }
+            .desktop { padding: 40px 16px 80px; overflow-y: auto; align-items: flex-start; }
+        }
+
+        /* iOS toggle style */
+        .toggle-switch {
+            background: rgba(255,255,255,0.06); border: 0.5px solid rgba(255,255,255,0.08);
+            border-radius: 6px; padding: 2px;
+            display: inline-flex; gap: 2px; margin-top: 6px;
+        }
+        .toggle-switch span {
+            padding: 3px 10px; border-radius: 5px; font-size: 0.6rem;
+            cursor: pointer; opacity: 0.4; transition: all 0.15s;
+        }
+        .toggle-switch span.active { background: rgba(255,255,255,0.15); opacity: 1; }
+
+        /* Lyrics Panel - Spotify Style */
+        .lyrics-btn {
+            font-size: 0.7rem; opacity: 0.5; cursor: pointer; margin: 6px 0 2px;
+            display: inline-block; transition: all 0.2s; letter-spacing: 0.5px;
+        }
+        .lyrics-btn:hover { opacity: 0.9; }
+        .lyrics-btn.active { opacity: 1; color: #1db954; }
+        .lyrics-panel {
+            max-height: 0; overflow: hidden; transition: max-height 0.5s ease;
+            width: 100%; border-radius: 14px;
+            background: rgba(0,0,0,0.3); margin-top: 6px;
+            border: 0.5px solid rgba(255,255,255,0.05);
+        }
+        .lyrics-panel.open { max-height: 280px; }
+        .lyrics-scroll {
+            height: 260px; overflow-y: auto; padding: 16px 20px;
+            scroll-behavior: smooth; position: relative;
+        }
+        .lyrics-scroll::-webkit-scrollbar { width: 2px; }
+        .lyrics-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+        .lyric-line {
+            font-size: 0.8rem; line-height: 1.6; opacity: 0.2;
+            transition: all 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+            text-align: center; padding: 4px 0;
+            transform: scale(0.9) translateY(4px);
+            filter: blur(0.5px);
+        }
+        .lyric-line.active {
+            opacity: 1; transform: scale(1.05) translateY(0);
+            color: #fff; font-weight: 700; font-size: 0.95rem;
+            filter: blur(0);
+            text-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+        .lyric-line.prev {
+            opacity: 0.35; transform: scale(0.92) translateY(0);
+            filter: blur(0);
+        }
+        .lyric-line.future {
+            opacity: 0.15; transform: scale(0.88) translateY(0);
+            filter: blur(0.8px);
+        }
+        .lyrics-placeholder {
+            text-align: center; font-size: 0.7rem; opacity: 0.3;
+            padding: 60px 0; line-height: 2;
+        }
+        .lyrics-loading {
+            text-align: center; font-size: 0.7rem; opacity: 0.4;
+            padding: 60px 0;
+        }
+        .lyrics-loading i { animation: spin 0.8s linear infinite; }
+        .lyrics-nowplaying {
+            font-size: 0.55rem; opacity: 0.25; text-align: center;
+            padding: 2px 0 4px; letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+
+    <!-- macOS Menu Bar -->
+    <div class="menubar">
+        <div class="menubar-left">
+
+        </div>
+        <div class="menubar-center"><i class="fas fa-circle"></i> Project By: glngmh</div>
+        <div class="menubar-right">
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-three-quarters"></i>
+            <span id="menubar-time">10:54</span>
+        </div>
+    </div>
+
+    <!-- Desktop with iOS Widgets -->
+    <div class="desktop">
+        <div class="widgets-grid">
+            <!-- Left Column -->
+            <div class="widget-col">
+                <div class="widget clock-widget">
+                    <div class="widget-label">Clock</div>
+                    <div class="time-display" id="time">10:54</div>
+                    <div class="date-display" id="date-display">Saturday, 27 June 2026</div>
+                    <div class="timezone">WIB</div>
+                </div>
+
+                <div class="widget weather-widget">
+                    <div class="widget-label">Weather</div>
+                    <div class="weather-icon"><i class="fas fa-cloud-sun"></i></div>
+                    <div class="weather-temp">33°C</div>
+                    <div class="weather-loc">Cimahi, ID</div>
+                    <div class="weather-desc">Partly Cloudy</div>
+                </div>
+
+                <div class="widget notes-widget">
+                    <div class="widget-label"><i class="far fa-sticky-note"></i> Notes</div>
+                    <textarea id="notes-input" placeholder="Write something..."></textarea>
+                </div>
+            </div>
+
+            <!-- Right Column (Wide) -->
+            <div class="widget-col widget-col-wide">
+                <div class="widget search-widget">
+                    <div class="widget-label">Search</div>
+                    <div class="search-bar">
+                        <i class="fas fa-search" id="g-search-icon"></i>
+                        <input type="text" id="google-search-input" placeholder="Search Google..." autocomplete="off">
+                        <i class="fas fa-times" id="g-clear-btn" style="display:none;"></i>
+                    </div>
+                </div>
+
+                <div class="widget music-widget">
+                    <div class="widget-label">Now Playing</div>
+                    <div class="music-artwork">
+                        <i class="fas fa-music" style="color: #ff9f0a;"></i>
+                    </div>
+                    <div class="song-title" id="song-title">Select a Song</div>
+                    <div class="song-artist" id="song-artist">—</div>
+                    <div id="song-status"><div class="loading-spinner" id="loading-spinner"></div></div>
+
+                    <div class="music-progress" id="progress-container">
+                        <div class="music-progress-bar" id="progress-bar"></div>
+                    </div>
+                    <div class="music-times">
+                        <span id="current-time">0:00</span>
+                        <span id="duration">0:00</span>
+                    </div>
+
+                    <div class="music-controls">
+                        <i class="fas fa-backward" id="prev-btn"></i>
+                        <i class="fas fa-play play-btn" id="play-btn"></i>
+                        <i class="fas fa-forward" id="next-btn"></i>
+                    </div>
+
+                    <div class="volume-row">
+                        <i class="fas fa-volume-up" id="volume-icon"></i>
+                        <input type="range" class="volume-slider" id="volume-slider" min="0" max="100" value="80">
+                    </div>
+
+                    <div class="lyrics-btn" id="lyrics-btn"><i class="fas fa-microphone-alt"></i> Lyrics</div>
+                    <div class="lyrics-panel" id="lyrics-panel">
+                        <div class="lyrics-scroll" id="lyrics-scroll">
+                            <div class="lyrics-placeholder" id="lyrics-placeholder">Select a song to see lyrics</div>
+                        </div>
+                    </div>
+                    <div class="playlist" id="playlist"></div>
+                    <span class="playlist-toggle" id="toggle-add">+ Add Songs</span>
+
+                    <div class="add-song-area" id="add-song-form" style="display:none;">
+                        <input type="text" id="input-url" placeholder="Audio URL (MP3, WAV, OGG)">
+                        <input type="text" id="input-title" placeholder="Song Title">
+                        <input type="text" id="input-artist" placeholder="Artist Name">
+                        <div class="upload-area" id="upload-area">
+                            <i class="fas fa-cloud-upload-alt"></i> Upload from Computer
+                            <input type="file" id="file-input" accept="audio/*" multiple>
+                        </div>
+                        <div class="btn-row">
+                            <button class="primary" id="add-song-btn">Add URL</button>
+                            <button id="search-pixabay-btn">Search Pixabay</button>
+                        </div>
+                        <div class="btn-row">
+                            <button id="clear-playlist-btn" style="width:100%">Clear All</button>
+                        </div>
+                    </div>
+                    <audio id="audio-player"></audio>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- macOS Dock -->
+    <div class="dock-wrap">
+        <div class="dock">
+            <a href="https://github.com" target="_blank" class="dock-item" title="GitHub">
+                <div class="dock-icon" style="background: #1b1b1f;"><i class="fab fa-github"></i></div>
+                <span class="dock-label">GitHub</span>
+            </a>
+            <a href="https://tiktok.com" target="_blank" class="dock-item" title="TikTok">
+                <div class="dock-icon" style="background: #000;"><i class="fab fa-tiktok"></i></div>
+                <span class="dock-label">TikTok</span>
+            </a>
+            <a href="https://instagram.com" target="_blank" class="dock-item" title="Instagram">
+                <div class="dock-icon" style="background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af);"><i class="fab fa-instagram"></i></div>
+                <span class="dock-label">Instagram</span>
+            </a>
+            <a href="https://wa.me/6283135580813" target="_blank" class="dock-item" title="WhatsApp">
+                <div class="dock-icon" style="background: #25d366;"><i class="fab fa-whatsapp"></i></div>
+                <span class="dock-label">WhatsApp</span>
+            </a>
+            <a href="https://spotify.com" target="_blank" class="dock-item" title="Spotify">
+                <div class="dock-icon" style="background: #1db954;"><i class="fab fa-spotify"></i></div>
+                <span class="dock-label">Spotify</span>
+            </a>
+            <div class="dock-separator"></div>
+            <a class="dock-item" title="Downloads" onclick="document.getElementById('toggle-add').click()">
+                <div class="dock-icon" style="background: #636366;"><i class="fas fa-folder"></i></div>
+                <span class="dock-label">Music</span>
+            </a>
+            <a class="dock-item" title="Trash" onclick="if(confirm('Clear playlist?'))document.getElementById('clear-playlist-btn').click()">
+                <div class="dock-icon" style="background: #48484a;"><i class="fas fa-trash"></i></div>
+                <span class="dock-label">Trash</span>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'galang_playlist_v2';
+        try { localStorage.removeItem('galang_playlist'); } catch (_) {}
+        const BASE = 'https://archive.org/download/juicy-luicy-terlalu-tinggi-official-music-video';
+        const DEFAULT_SONGS = [
+            { title: "Lantas", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Lantas%20%28Official%20Lyric%20Video%29.mp3' },
+            { title: "Terlalu Tinggi", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Terlalu%20Tinggi%20%28Official%20Music%20Video%29.mp3' },
+            { title: "Di Balik Layar", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Di%20Balik%20Layar%20%28Official%20Lyric%20Video%29.mp3' },
+            { title: "Tampar", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Tampar%20%28Official%20Lyric%20Video%29.mp3' },
+            { title: "Mawar Jingga", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Mawar%20Jingga%20%28Official%20Music%20Video%29.mp3' },
+            { title: "Lagu Nikah", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Lagu%20Nikah%20%28Official%20Lyric%20Video%29.mp3' },
+            { title: "Siapa Tahu", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20SiapaTahu%20%28Official%20Lyric%20Video%29.mp3' },
+            { title: "Tanpa Tergesa", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Tanpa%20Tergesa%20%28Official%20Music%20Video%29.mp3' },
+            { title: "Jemari", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Jemari%20%28Official%20Video%20Lyric%29.mp3' },
+            { title: "Tak Terbaca", artist: "Juicy Luicy", src: BASE + '/Juicy%20Luicy%20-%20Tak%20Terbaca%20%28Official%20Music%20Video%29.mp3' },
+            { title: "Serba Salah", artist: "Raisa", src: "https://cdn.pixabay.com/audio/2026/04/01/audio_7efa637601.mp3" },
+            { title: "Apalah (Arti Menunggu)", artist: "Raisa", src: "https://cdn.pixabay.com/audio/2026/06/04/audio_97b42994bc.mp3" },
+            { title: "Jatuh Hati", artist: "Raisa", src: "https://cdn.pixabay.com/audio/2026/06/04/audio_49c8308bd6.mp3" },
+            { title: "Could It Be", artist: "Raisa", src: "https://cdn.pixabay.com/audio/2026/05/05/audio_bedae80d67.mp3" },
+            { title: "Kali Kedua", artist: "Raisa", src: "https://cdn.pixabay.com/audio/2026/04/18/audio_027d79e347.mp3" }
+        ];
+
+        function loadPlaylist() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) { const p = JSON.parse(saved); if (Array.isArray(p) && p.length > 0) return p; }
+            } catch (_) {}
+            return DEFAULT_SONGS.map(s => ({ ...s }));
+        }
+        function savePlaylist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); } catch (_) {} }
+
+        let songs = loadPlaylist();
+        let currentIndex = -1;
+        let isPlaying = false;
+
+        const audio = document.getElementById('audio-player');
+        const songTitle = document.getElementById('song-title');
+        const songArtist = document.getElementById('song-artist');
+        const playBtn = document.getElementById('play-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const playlistEl = document.getElementById('playlist');
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationEl = document.getElementById('duration');
+        const volumeSlider = document.getElementById('volume-slider');
+        const volumeIcon = document.getElementById('volume-icon');
+        const toggleAdd = document.getElementById('toggle-add');
+        const addSongForm = document.getElementById('add-song-form');
+        const addSongBtn = document.getElementById('add-song-btn');
+        const fileInput = document.getElementById('file-input');
+        const uploadArea = document.getElementById('upload-area');
+        const clearPlaylistBtn = document.getElementById('clear-playlist-btn');
+        const toastEl = document.getElementById('toast');
+        const loadingSpinner = document.getElementById('loading-spinner');
+
+        audio.volume = 0.8;
+        let toastTimeout = null;
+
+        function showToast(msg, isSuccess = false) {
+            toastEl.textContent = msg;
+            toastEl.className = 'toast' + (isSuccess ? ' success' : '');
+            clearTimeout(toastTimeout);
+            requestAnimationFrame(() => {
+                toastEl.classList.add('show');
+                toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 3500);
+            });
+        }
+
+        function formatTime(s) {
+            if (isNaN(s) || !isFinite(s)) return '0:00';
+            const m = Math.floor(s / 60);
+            const sec = Math.floor(s % 60);
+            return m + ':' + sec.toString().padStart(2, '0');
+        }
+
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        function renderPlaylist() {
+            if (songs.length === 0) {
+                playlistEl.innerHTML = '<div class="empty-state">No songs yet. Click "+ Add Songs" to start</div>';
+                return;
+            }
+            playlistEl.innerHTML = songs.map((song, i) => `
+                <div class="playlist-item ${i === currentIndex ? 'active' : ''}" onclick="selectSong(${i})">
+                    <div class="p-info">
+                        <p>${escapeHtml(song.title)}</p>
+                        <p>${escapeHtml(song.artist)}</p>
+                    </div>
+                    <span class="p-remove" onclick="event.stopPropagation(); removeSong(${i})">&#10005;</span>
+                </div>
+            `).join('');
+        }
+
+        function selectSong(index) {
+            if (index < 0 || index >= songs.length) return;
+            currentIndex = index;
+            const song = songs[currentIndex];
+            audio.src = song.src;
+            songTitle.textContent = song.title;
+            songArtist.textContent = song.artist;
+            loadingSpinner.classList.add('show');
+            audio.play().then(() => {
+                isPlaying = true;
+                playBtn.className = 'fas fa-pause play-btn';
+            }).catch(() => {
+                showToast('Could not play song. Try another URL or upload from computer.');
+                loadingSpinner.classList.remove('show');
+            });
+            renderPlaylist();
+        }
+
+        function removeSong(index) {
+            if (index === currentIndex) {
+                audio.pause();
+                audio.src = '';
+                isPlaying = false;
+                playBtn.className = 'fas fa-play play-btn';
+                currentIndex = -1;
+                songTitle.textContent = 'Select a Song';
+                songArtist.textContent = '—';
+            } else if (index < currentIndex) {
+                currentIndex--;
+            }
+            songs.splice(index, 1);
+            savePlaylist();
+            renderPlaylist();
+        }
+
+        playBtn.addEventListener('click', () => {
+            if (currentIndex === -1 && songs.length > 0) { selectSong(0); return; }
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                playBtn.className = 'fas fa-play play-btn';
+            } else {
+                audio.play().then(() => {
+                    isPlaying = true;
+                    playBtn.className = 'fas fa-pause play-btn';
+                }).catch(() => { showToast('Cannot play. Select a song first.'); });
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (songs.length === 0) return;
+            if (audio.currentTime > 3) { audio.currentTime = 0; }
+            else { currentIndex = (currentIndex - 1 + songs.length) % songs.length; selectSong(currentIndex); }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (songs.length === 0) return;
+            currentIndex = (currentIndex + 1) % songs.length;
+            selectSong(currentIndex);
+        });
+
+        audio.addEventListener('loadeddata', () => loadingSpinner.classList.remove('show'));
+        audio.addEventListener('loadedmetadata', () => {
+            if (currentLyrics.length > 0 && currentLyrics[0]._timed === false && currentIndex >= 0) {
+                renderLyrics(songs[currentIndex].artist, songs[currentIndex].title);
+            }
+        });
+        audio.addEventListener('error', () => {
+            loadingSpinner.classList.remove('show');
+            if (currentIndex >= 0) showToast('Failed to load: "' + songs[currentIndex].title + '". Check URL or upload local file.');
+        });
+        audio.addEventListener('ended', () => {
+            if (songs.length === 0) return;
+            currentIndex = (currentIndex + 1) % songs.length;
+            selectSong(currentIndex);
+        });
+
+        progressContainer.addEventListener('click', (e) => {
+            if (audio.duration) {
+                const rect = progressContainer.getBoundingClientRect();
+                audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+            }
+        });
+
+        volumeSlider.addEventListener('input', (e) => {
+            audio.volume = e.target.value / 100;
+            if (audio.volume === 0) volumeIcon.className = 'fas fa-volume-mute';
+            else if (audio.volume < 0.5) volumeIcon.className = 'fas fa-volume-down';
+            else volumeIcon.className = 'fas fa-volume-up';
+        });
+
+        volumeIcon.addEventListener('click', () => {
+            if (audio.volume > 0) {
+                audio.dataset.prevVol = audio.volume;
+                audio.volume = 0;
+                volumeSlider.value = 0;
+                volumeIcon.className = 'fas fa-volume-mute';
+            } else {
+                audio.volume = parseFloat(audio.dataset.prevVol) || 0.8;
+                volumeSlider.value = audio.volume * 100;
+                volumeIcon.className = 'fas fa-volume-up';
+            }
+        });
+
+        toggleAdd.addEventListener('click', () => {
+            addSongForm.style.display = addSongForm.style.display === 'none' ? 'block' : 'none';
+        });
+
+        addSongBtn.addEventListener('click', () => {
+            const url = document.getElementById('input-url').value.trim();
+            const title = document.getElementById('input-title').value.trim();
+            const artist = document.getElementById('input-artist').value.trim();
+            if (!url) return showToast('Audio URL is required!');
+            songs.push({ title: title || 'Unknown', artist: artist || 'Unknown', src: url });
+            savePlaylist();
+            renderPlaylist();
+            document.getElementById('input-url').value = '';
+            document.getElementById('input-title').value = '';
+            document.getElementById('input-artist').value = '';
+            showToast('Song added!', true);
+        });
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            let added = 0;
+            files.forEach(file => {
+                songs.push({ title: file.name.replace(/\.[^/.]+$/, ''), artist: 'Local File', src: URL.createObjectURL(file), local: true });
+                added++;
+            });
+            if (added > 0) { savePlaylist(); renderPlaylist(); showToast(added + ' song(s) uploaded!', true); }
+            fileInput.value = '';
+        });
+
+        document.getElementById('search-pixabay-btn').addEventListener('click', async function() {
+            const keyword = prompt('Search Pixabay Music (e.g. ukulele, piano, jazz):');
+            if (!keyword || !keyword.trim()) return;
+            this.disabled = true; this.textContent = 'Searching...';
+            try {
+                const slug = keyword.trim().toLowerCase().replace(/\s+/g, '-');
+                const proxyUrl = 'https://api.allorigins.win/raw?url=';
+                const resp = await fetch(proxyUrl + encodeURIComponent('https://pixabay.com/music/search/' + encodeURIComponent(slug) + '/'), { signal: AbortSignal.timeout(10000) });
+                const html = await resp.text();
+                const m = html.match(/window\.__BOOTSTRAP_URL__\s*=\s*'([^']+)'/);
+                if (m) {
+                    const jsonResp = await fetch(proxyUrl + encodeURIComponent('https://pixabay.com' + m[1]), { signal: AbortSignal.timeout(10000) });
+                    const data = JSON.parse(await jsonResp.text());
+                    const results = data.page && data.page.results || [];
+                    let added = 0;
+                    results.forEach(item => {
+                        const src = item.sources && item.sources.src;
+                        if (src && !songs.some(s => s.src === src)) {
+                            songs.push({ title: item.name || 'Unknown', artist: (item.user && item.user.username) || 'Unknown', src });
+                            added++;
+                        }
+                    });
+                    if (added > 0) { savePlaylist(); renderPlaylist(); showToast('Found ' + added + ' song(s)!', true); }
+                    else showToast('No new songs found for "' + keyword + '"');
+                } else {
+                    window.open('https://pixabay.com/music/search/' + encodeURIComponent(slug) + '/', '_blank');
+                    showToast('Opened Pixabay in new tab. Copy a song URL and add manually.');
+                }
+            } catch (_) {
+                window.open('https://pixabay.com/music/search/' + encodeURIComponent(keyword.trim().toLowerCase().replace(/\s+/g, '-')) + '/', '_blank');
+                showToast('Opened Pixabay in new tab. Copy a song URL and add manually.');
+            }
+            this.disabled = false; this.textContent = 'Search Pixabay';
+        });
+
+        clearPlaylistBtn.addEventListener('click', () => {
+            if (songs.length === 0) return;
+            if (confirm('Remove all songs from playlist?')) {
+                audio.pause(); audio.src = ''; isPlaying = false;
+                playBtn.className = 'fas fa-play play-btn';
+                currentIndex = -1; songTitle.textContent = 'Select a Song'; songArtist.textContent = '—';
+                songs.forEach(s => { if (s.local && s.src.startsWith('blob:')) URL.revokeObjectURL(s.src); });
+                songs.length = 0; savePlaylist(); renderPlaylist();
+                showToast('All songs cleared', true);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); playBtn.click(); }
+        });
+
+        renderPlaylist();
+
+        // --- Lyrics ---
+        const lyricsBtn = document.getElementById('lyrics-btn');
+        const lyricsPanel = document.getElementById('lyrics-panel');
+        const lyricsScroll = document.getElementById('lyrics-scroll');
+        const lyricsPlaceholder = document.getElementById('lyrics-placeholder');
+        let currentLyrics = [];
+        let lyricsVisible = false;
+
+        lyricsBtn.addEventListener('click', () => {
+            lyricsVisible = !lyricsVisible;
+            lyricsPanel.classList.toggle('open', lyricsVisible);
+            lyricsBtn.classList.toggle('active', lyricsVisible);
+        });
+
+        function parseLRC(lrc) {
+            const lines = lrc.split('\n');
+            const parsed = [];
+            for (const line of lines) {
+                const match = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+                if (match) {
+                    const mins = parseInt(match[1]);
+                    const secs = parseFloat(match[2]);
+                    const text = match[3].trim();
+                    if (text) parsed.push({ time: mins * 60 + secs, text });
+                }
+            }
+            return parsed;
+        }
+
+        const LYRICS_DB = {
+            'Juicy Luicy|Lantas':
+`Lima hari sudah kurindu
+Tak bisa ku menghubungimu
+Kau sedang dengan dirinya
+Sedang kita rahasia
+Kapankah kau ada waktu
+Sembunyi untuk bertemu
+
+Baru kau sapa ku tersipu
+Kau puji lupa amarahku
+Karena kau paling tahu
+Cara lemahkan hatiku
+Walau tak ada yang pasti
+Yang kau beri hanya mimpi
+
+Lantas mengapa ku masih menaruh hati
+Padahal ku tahu kau t'lah terikat janji
+Keliru ataukah bukan, tak tahu
+Lupakanmu, tapi ku tak mau
+
+Baru kau sapa ku tersipu
+Kau puji lupa amarahku
+Karena kau paling tahu
+Cara lemahkan hatiku
+Walau tak ada yang pasti
+Yang kau beri hanya mimpi
+
+Lantas mengapa ku masih menaruh hati
+Padahal ku tahu kau t'lah terikat janji
+Keliru ataukah bukan, tak tahu
+Lupakanmu, tapi ku tak mau
+
+Pantaskah aku menyimpan rasa cemburu
+Padahal bukan aku yang memilikimu
+Sanggup sampai kapankah, ku tak tahu
+Akankah akal sehat menyadarkanku
+
+Lantas mengapa ku masih menaruh hati
+
+Lantas mengapa ku masih menaruh hati
+Padahal ku tahu kau t'lah terikat janji
+Keliru ataukah bukan, tak tahu
+Lupakanmu, tapi ku tak mau
+
+Pantaskah aku menyimpan rasa cemburu
+Padahal bukan aku yang memilikimu
+Sanggup sampai kapankah, ku tak tahu
+Akankah akal sehat menyadarkanku`,
+
+            'Juicy Luicy|Terlalu Tinggi':
+`Ikatkan padaku tali benang terpanjang
+Agar ku bisa kau terbangkan sejauh yang kamu mau
+Angin kencang, bawakan kesenangan
+Dapat buatmu terbangkanku sejauh yang kamu mau
+
+Dengan senang kau terbangkan aku
+Terlalu tinggi, terlalu tinggi
+
+Di atas awan, ku nikmati dua sisi
+Indah terbang terlalu tinggi
+Takut jatuh terlalu jauh
+Semakin tinggi, semakin jauh ku melihat
+Apakah engkau genggam erat
+Tarik aku lebih dekat
+Kumohon jangan kau lepaskan aku
+
+Angin kencang, bawakan kesenangan
+Dapat buatmu terbangkanku sejauh yang kamu mau
+
+Dengan senang kau terbangkan aku
+Terlalu tinggi, terlalu tinggi
+
+Di atas awan, ku nikmati dua sisi
+Indah terbang terlalu tinggi
+Takut jatuh terlalu jauh
+Semakin tinggi, semakin jauh ku melihat
+Apakah engkau genggam erat
+Tarik aku lebih dekat
+Kumohon jangan kau lepaskan aku
+
+Di atas awan, ku nikmati dua sisi
+Indah terbang terlalu tinggi
+Takut jatuh terlalu jauh
+Semakin tinggi, semakin jauh ku melihat
+Apakah engkau genggam erat
+Tarik aku lebih dekat
+Kumohon jangan
+Kumohon jangan
+Kau lepaskan aku`,
+
+            'Juicy Luicy|Di Balik Layar':
+`Hapus semua bedakmu
+Tak perlu gambar alismu
+Tenang ada aku
+Satu penggemarmu yang mencintaimu
+Di balik layar
+
+Lepas baju mahalmu
+Tak perlu merah bibirmu
+Tenang ada aku
+Satu penggemarmu yang mencintaimu
+Di balik layar
+
+Saat datang lelahmu
+Datang padaku dan bersandar di bahu kiriku
+Di balik layarmu
+Jika lusa berganti
+Datang kembali sepi
+Sembunyi denganku di balik layarmu
+
+Bahkan pantulan dirimu
+Di cermin itu tak tahu
+Tak pernah tahu kau juga terluka
+Di balik layar ku lihat semua
+
+Saat datang lelahmu
+Datang padaku dan bersandar di bahu kiriku
+Di balik layarmu
+Jika lusa berganti
+Datang kembali sepi
+Sembunyi denganku di balik layarmu
+
+Saat datang lelahmu
+Datang padaku dan bersandar di bahu kiriku
+Di balik layarmu
+Jika lusa berganti
+Datang kembali sepi
+Sembunyi denganku, sembunyi denganku
+Sembunyi denganku di balik layarmu`,
+
+            'Juicy Luicy|Tampar':
+`Entah sudah Selasa yang ke berapa
+Masih saja kau ada, lekat di kepala
+Hari ini janji esok mesti lupa
+Tetapi hati tak tepati
+
+Tampar aku di pipi
+Biar sadar dan ku mengerti
+
+Hujan samarkan derasnya
+Tutup air mata
+Temani kecewaku yang telah lama
+Berdosa kah ku berdoa
+Minta kau terluka
+Dan tinggalkan dirinya
+
+Hari ini janji esok mesti lupa
+Tetapi hati tak tepati
+
+Tampar aku di pipi
+Biar sadar dan ku mengerti
+
+Hujan samarkan derasnya
+Tutup air mata
+Temani kecewaku yang telah lama
+Berdosa kah ku berdoa
+Minta kau terluka
+Dan tinggalkan dirinya
+
+Bukan ku tak berupaya
+Berusaha
+
+Hujan samarkan derasnya
+Tutup air mata
+Temani kecewaku yang telah lama
+Berdosa kah ku berdoa
+Minta kau terluka
+Dan tinggalkan dirinya
+
+Hujan samarkan derasnya
+Tutup air mata
+Tiga tahun tak terasa
+Masih kau yang ada
+Bodoh yang sebenarnya
+
+Tampar aku di pipi
+Sadarkan kau aku takkan terjadi`,
+
+            'Juicy Luicy|Mawar Jingga':
+`Mengapa kita ditakdirkan berjumpa
+Padahal kita takkan mungkin ke sana
+Ke tujuan sama bertemu di tengahnya
+Menunggu yang kutahu sia-sia
+
+Kupetik bunga mawar warna jingga
+Hanya semata senyum kau dibuatnya
+Tak sadarkan durinya terluka di akhirnya
+Mencinta tanpa tahu akibatnya
+
+Di sana kau bahkan tak sesaat pun teringat
+Ku yang selalu mengingat
+Di sana ku bukan yang utama
+Di sana kau terlihat bahagia
+
+Kupetik bunga mawar warna jingga
+Hanya semata senyum kau dibuatnya
+Tak sadarkan durinya terluka di akhirnya
+Mencinta tanpa tahu akibatnya
+
+Di sana kau bahkan tak sesaat pun teringat
+Ku yang selalu mengingat
+Di sana ku bukan yang utama
+Di sana kau terlihat bahagia
+
+Angin bawa pergi air mataku ini
+Coba kutahan namun tak berhenti
+Mengalir tuk kau yang takkan mengerti`,
+
+            'Juicy Luicy|Lagu Nikah':
+`Dari esok sampai selamanya
+Kita buka mata bersama
+Melihat pagi yang berbeda
+Dari arah terbit yang sama
+
+Dingin malam takkan menyakitkan lagi
+Ada temanku melihat bintang kini
+
+Setelah sang Ibunda
+Kau jadi selanjutnya
+Yang terpaksa terima
+Baik burukku dengan tertawa
+
+Pernah marah sebentar saja
+Tiga harilah paling lama
+Tak semua hal sama selera
+Karena berbeda, lengkap kita
+
+Jika terluka tetap percaya lagi
+Bukan pertama kita lewati ini
+
+Setelah sang Ibunda
+Kau jadi selanjutnya
+Yang terpaksa terima
+Baik burukku dengan tertawa
+
+Setelah beri tanda
+Di pangkal jari manisnya
+Siapa pun yang terlena
+Maafkan aku, dia sudah kupunya
+
+Setelah sang Ibunda
+Kau jadi selanjutnya
+Yang terpaksa terima
+Baik burukku dengan tertawa
+
+Setelah beri tanda
+Di pangkal jari manisnya
+Siapa pun yang terlena
+Maafkan aku, dia sudah kupunya
+
+Setelah sang Ibunda
+Dan Bapak beri restunya`,
+
+            'Juicy Luicy|Siapa Tahu':
+`Mungkin kau masih bertanya
+Untuk apa kusimpan semua
+Buku cerita yang engkau suka
+Masih tersimpan di sana
+
+Mungkin kau takkan menyangka
+Masih kunyanyikan lagu kita
+Lagu cinta yang pernah kita percaya
+Itu tentang kita
+
+Sejauh berjalan
+Masih kutunjukkan
+Arah pulang ke pelukanku
+Apapun kusimpan
+Kan ada harapan
+Siapa tahu kau datang
+
+Dulu kau bilang diriku
+Si hati sentimental katamu
+Sulit melupakan jangan salahkanku
+Kau yang membuatku
+
+Sejauh berjalan
+Masih kutunjukkan
+Arah pulang ke pelukanku
+Apapun kusimpan
+Kan ada harapan
+Siapa tahu kau datang
+
+Pabila kau lihat bintang yang benderang
+Tanda ku ingat kau
+
+Sejauh berjalan
+Masih kutunjukkan
+Arah pulang ke pelukanku
+Apapun kusimpan
+Kan ada harapan
+Siapa tahu kau datang
+Siapa tahu kau datang
+Siapa tahu kau datang`,
+
+            'Juicy Luicy|Tanpa Tergesa':
+`Jaga dulu jarak kita
+Jika tak ingin akhirnya
+Kau menangis lagi
+Jangan terlalu kau dekat
+Jangan buat terikat
+Coba kau rasakan lagi
+
+Mungkin kau dapat perannya
+Tapi hanya sebagai bayang-bayangnya saja
+
+Jangan minta jatuh cinta
+Luka lama ku juga belum reda
+Beri dulu aku waktu untuk sembuh sendirinya
+Jangan minta jatuh cinta
+Sakit sebelumnya masih kurasa
+Beri waktu hingga aku mampu lupakan semua
+
+Jangan terlalu kau dekat
+Jangan buat terikat
+Coba kau rasakan lagi
+
+Mungkin kau dapat perannya
+Tapi hanya sebagai bayang-bayangnya saja
+
+Jangan minta jatuh cinta
+Luka lama ku juga belum reda
+Beri dulu aku waktu untuk sembuh sendirinya
+Jangan minta jatuh cinta
+Sakit sebelumnya masih kurasa
+Beri waktu hingga aku mampu lupakan semua
+
+Jangan minta jatuh cinta
+Luka lama ku juga belum reda
+Beri dulu aku waktu untuk sembuh sendirinya
+Bukan ku tak jatuh cinta
+Lelah ulang kesalahan yang sama
+Ku ingin kita jalani cinta
+Ku ingin kita jalani cinta
+Tanpa tergesa, tanpa tergesa`,
+
+            'Juicy Luicy|Jemari':
+`Sepasang jemari ini
+Tak lelah menanti
+Senyum yang menghilang
+Tak kunjung kembali
+
+Sepasang jemari ini
+Masih setia di sini
+Walau kau tak lagi
+Menggenggam eratku lagi
+
+Kisah kita terhenti
+Tanpa ada pasti
+Apa yang tersisa
+Hanya kenangan di jiwa
+
+Sepasang jemari ini
+Tak lelah menanti
+Walau kau tak lagi
+Menggenggam eratku lagi`,
+
+            'Juicy Luicy|Tak Terbaca':
+`Kau hadir dengan seribu cerita
+Membawa tawa yang tak pernah ku duga
+Namun di balik semua senyuman
+Ada luka yang tak kau tunjukkan
+
+Tak terbaca isi hatimu
+Seperti buku yang tertutup rapat
+Tak terbaca isi pikiranku
+Saat kau pergi tinggalkan aku
+
+Kau pergi tanpa kata
+Meninggalkan seribu tanya
+Apakah ini salahku
+Atau memang takdir untukku
+
+Tak terbaca isi hatimu
+Seperti buku yang tertutup rapat
+Tak terbaca isi pikiranku
+Saat kau pergi tinggalkan aku
+
+Mungkin suatu saat nanti
+Kau akan kembali lagi
+Untuk menulis ulang cerita
+Yang pernah terhapus sudah`,
+
+            'Raisa|Serba Salah':
+`Harus kuakui
+Semuanya telah berbeda
+Lelah menjalani
+Semua serba salah
+
+Apalagi salahku
+Apalagi salahmu
+Ku tak mengerti
+Apalagi salahku
+Apalagi salahmu
+Apalagi
+
+Sudah lupakan segala cerita antara kita
+Ku tak ingin kau terluka karena cinta
+
+Lelah menjalani
+Semua serba salah
+
+Apalagi salahku
+Apalagi salahmu
+Ku tak mengerti
+Apalagi salahku
+Apalagi salahmu
+Apalagi
+
+Sudah lupakan segala cerita antara kita
+Ku tak ingin kau terluka karena cinta
+
+Bukan karena rasa itu tlah sirna
+Maafkanlah
+Ku hanya tak ingin ku terluka karena cinta
+
+Sudah lupakan segala cerita antara kita
+Ku tak ingin kau terluka karena cinta`,
+
+            'Raisa|Apalah (Arti Menunggu)':
+`Apalah arti menunggu
+Bila kau tak pernah tahu
+Betapa aku rindu
+Saat kau jauh dariku
+
+Apalah arti menanti
+Bila kau tak kembali
+Ku hanya bisa bermimpi
+Kau ada di sini`,
+
+            'Raisa|Jatuh Hati':
+`Ku coba untuk bertahan
+Di saat kau tak di sini
+Ku coba untuk melawan
+Rasa yang tak pasti
+
+Jatuh hati padamu
+Tak pernah ku sesali
+Walaupun akhirnya
+Kau tinggalkan pergi`,
+
+            'Raisa|Could It Be':
+`Could it be love
+That I'm feeling now
+Could it be love
+That you're giving now
+
+Every time I see your face
+My heart beats faster
+Could it be that you're the one
+I've been waiting for`,
+
+            'Raisa|Kali Kedua':
+`Kali kedua kau datang
+Kembali dalam hidupku
+Kali kedua kau pergi
+Tak pasti untuk selalu
+
+Mungkin ini kesempatan
+Yang tak boleh ku sia-siakan
+Tapi hati masih ragu
+Akankah kau tetap di sini`
+        };
+
+        async function fetchLyrics(artist, title) {
+            const key = artist + '|' + title;
+            if (LYRICS_DB[key]) return { plainLyrics: LYRICS_DB[key] };
+            try {
+                const resp = await fetch('https://lrclib.net/api/get?artist_name=' + encodeURIComponent(artist) + '&track_name=' + encodeURIComponent(title), { signal: AbortSignal.timeout(5000) });
+                if (!resp.ok) throw new Error('Not found');
+                return await resp.json();
+            } catch {
+                try {
+                    const resp = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(artist) + '/' + encodeURIComponent(title), { signal: AbortSignal.timeout(5000) });
+                    if (!resp.ok) throw new Error('Not found');
+                    const data = await resp.json();
+                    return data.lyrics ? { plainLyrics: data.lyrics } : null;
+                } catch { return null; }
+            }
+        }
+
+        function renderLyrics(artist, title) {
+            lyricsPlaceholder.innerHTML = '<div class="lyrics-loading"><i class="fas fa-spinner"></i> Loading lyrics...</div>';
+            currentLyrics = [];
+            if (lyricsVisible) lyricsPanel.classList.add('open');
+
+            fetchLyrics(artist, title).then(data => {
+                if (!data) {
+                    lyricsPlaceholder.innerHTML = '<div class="lyrics-placeholder">Lyrics not available for this song</div>';
+                    return;
+                }
+                if (data.syncedLyrics) {
+                    currentLyrics = parseLRC(data.syncedLyrics);
+                    currentLyrics.forEach(l => l._timed = true);
+                } else if (data.plainLyrics) {
+                    const raw = data.plainLyrics.split('\n');
+                    const dur = audio.duration || 240;
+                    const tail = dur * 0.06;
+                    const gapBetween = 2;
+                    const blankIndices = [];
+                    raw.forEach((l, i) => { if (l.trim() === '') blankIndices.push(i); });
+                    const textLines = raw.filter(l => l.trim());
+                    const totalGaps = blankIndices.length * gapBetween;
+                    const usable = Math.max(dur - tail - totalGaps, dur * 0.5);
+                    const perLine = usable / textLines.length;
+                    let t = 0.5;
+                    currentLyrics = [];
+                    for (let i = 0; i < raw.length; i++) {
+                        if (raw[i].trim() === '') { t += gapBetween; continue; }
+                        currentLyrics.push({ time: t, text: raw[i].trim(), _timed: false });
+                        t += perLine;
+                    }
+                }
+                if (currentLyrics.length === 0) {
+                    lyricsPlaceholder.innerHTML = '<div class="lyrics-placeholder">No timed lyrics available</div>';
+                    return;
+                }
+                const html = currentLyrics.map((l, i) => '<div class="lyric-line future" data-index="' + i + '">' + escapeHtml(l.text) + '</div>').join('');
+                lyricsPlaceholder.className = '';
+                lyricsPlaceholder.innerHTML = html;
+            }).catch(() => {
+                lyricsPlaceholder.innerHTML = '<div class="lyrics-placeholder">Failed to load lyrics</div>';
+            });
+        }
+
+        function updateLyrics(time) {
+            if (currentLyrics.length === 0 || currentLyrics[0].time === undefined) return;
+            let activeIdx = -1;
+            for (let i = 0; i < currentLyrics.length; i++) {
+                if (time >= currentLyrics[i].time) activeIdx = i;
+                else break;
+            }
+            const lines = lyricsPlaceholder.querySelectorAll('.lyric-line');
+            lines.forEach((el, i) => {
+                el.className = 'lyric-line';
+                if (i === activeIdx) el.classList.add('active');
+                else if (i < activeIdx) el.classList.add('prev');
+                else el.classList.add('future');
+            });
+            if (activeIdx >= 0) {
+                const active = lines[activeIdx];
+                if (active) active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        }
+
+        // Hook into song selection
+        const origSelect = selectSong;
+        selectSong = function(index) {
+            origSelect(index);
+            if (index >= 0 && index < songs.length) {
+                renderLyrics(songs[index].artist, songs[index].title);
+            }
+        };
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const pct = (audio.currentTime / audio.duration) * 100;
+                progressBar.style.width = pct + '%';
+                currentTimeEl.textContent = formatTime(audio.currentTime);
+                durationEl.textContent = formatTime(audio.duration);
+            }
+            updateLyrics(audio.currentTime);
+        });
+
+        // --- Notes ---
+        const notesInput = document.getElementById('notes-input');
+        const NOTES_KEY = 'galang_notes';
+        notesInput.value = localStorage.getItem(NOTES_KEY) || '';
+        notesInput.addEventListener('input', () => localStorage.setItem(NOTES_KEY, notesInput.value));
+
+        // --- Google Search ---
+        const gInput = document.getElementById('google-search-input');
+        const gClear = document.getElementById('g-clear-btn');
+        const gIcon = document.getElementById('g-search-icon');
+        gInput.addEventListener('input', () => { gClear.style.display = gInput.value ? 'block' : 'none'; });
+        gClear.addEventListener('click', () => { gInput.value = ''; gClear.style.display = 'none'; gInput.focus(); });
+        gInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && gInput.value.trim()) window.open('https://www.google.com/search?q=' + encodeURIComponent(gInput.value.trim()), '_blank'); });
+        gIcon.addEventListener('click', () => { if (gInput.value.trim()) window.open('https://www.google.com/search?q=' + encodeURIComponent(gInput.value.trim()), '_blank'); });
+
+        // --- Clock ---
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('time').textContent = h + ':' + m;
+            document.getElementById('menubar-time').textContent = h + ':' + m;
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const d = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+            document.getElementById('date-display').textContent = d;
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>
